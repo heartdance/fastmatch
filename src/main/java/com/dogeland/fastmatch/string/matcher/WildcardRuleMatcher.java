@@ -2,15 +2,21 @@ package com.dogeland.fastmatch.string.matcher;
 
 import com.dogeland.fastmatch.string.StringRule;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
+ * 通配符规则匹配器：'*' 匹配任意个（含零个）字符，'?' 匹配恰好一个字符，
+ * 规则命中当且仅当模式与整个文本匹配（类似 Elasticsearch 的 wildcard 查询）。
+ * 命中结果按模式长度降序输出（更具体的规则优先）。
+ *
  * Created by htf on 2021/4/20.
  */
 public class WildcardRuleMatcher<T extends StringRule> implements StringRuleMatcher<T> {
 
-    protected WildcardCharacterDict<T> dict;
+    protected WildcardDict<T> dict;
 
     private final boolean ignoreCase;
 
@@ -25,30 +31,33 @@ public class WildcardRuleMatcher<T extends StringRule> implements StringRuleMatc
     @Override
     public void addRule(T rule) {
         if (this.dict == null) {
-            this.dict = new WildcardCharacterDict<>(ignoreCase);
+            this.dict = new WildcardDict<>(ignoreCase);
         }
-        String compare = rule.getCompare();
-        for (int i = 0; i < rule.getCompare().length() - 1; i++) {
-            this.dict.next(compare.charAt(i));
+        this.dict.addRule(rule);
+    }
+
+    @Override
+    public void compile() {
+        if (this.dict != null) {
+            this.dict.compile();
         }
-        this.dict.last(compare.charAt(compare.length() - 1), rule);
     }
 
     @Override
     public List<T> match(String matched) {
-        if (dict == null || matched == null || matched.length() == 0) {
+        if (this.dict == null || matched == null) {
             return Collections.emptyList();
         }
         List<T> result = new ArrayList<>();
-        dict.createSearch(result::add).search(matched);
+        this.dict.search(matched, result::add);
         return result;
     }
 
     @Override
     public void match(String matched, Consumer<T> matchHandler) {
-        if (dict == null || matched == null || matched.length() == 0) {
+        if (this.dict == null || matched == null) {
             return;
         }
-        dict.createSearch(matchHandler).search(matched);
+        this.dict.search(matched, matchHandler);
     }
 }

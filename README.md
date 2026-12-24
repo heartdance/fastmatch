@@ -5,7 +5,7 @@
 
 ### 字符串匹配
 
-支持相等、前缀、后缀、包含
+支持相等、前缀、后缀、包含、通配符
 
 ```java
 List<StringRule> rules = new ArrayList<>();
@@ -19,6 +19,20 @@ Matcher<StringRule, String> matcher = new StringMatcher<>();
 
 // 命中所有规则
 List<StringRule> matchResult = matcher.match("i am a test string");
+```
+
+#### 通配符匹配
+
+支持 `*` 和 `?`：`*` 匹配任意个（含零个）字符，`?` 匹配恰好一个字符，连续的 `*` 等价于一个 `*`。规则命中当且仅当模式与整个文本匹配（类似 Elasticsearch 的 wildcard 查询）；命中结果按模式长度降序返回，更具体的规则优先。
+
+```java
+List<StringRule> rules = new ArrayList<>();
+rules.add(new StringRule(StringRule.Type.WILDCARD, "order-????-*"));
+rules.add(new StringRule(StringRule.Type.WILDCARD, "*@example.com"));
+matcher.setRules(rules);
+
+// 命中第一条规则
+List<StringRule> matchResult = matcher.match("order-2024-abc");
 ```
 
 ### 范围匹配

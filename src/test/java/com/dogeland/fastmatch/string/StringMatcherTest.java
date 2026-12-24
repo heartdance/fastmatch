@@ -36,6 +36,27 @@ public class StringMatcherTest {
         containsAll(matchResult, rules.get(1), rules.get(3));
     }
 
+    @Test
+    public void testWildcardMatch() {
+        Matcher<StringRule, String> matcher = new StringMatcher<>();
+        List<StringRule> rules = new ArrayList<>();
+        rules.add(new StringRule(StringRule.Type.EQUAL, "order-2024-abc"));
+        rules.add(new StringRule(StringRule.Type.WILDCARD, "order-*"));
+        rules.add(new StringRule(StringRule.Type.WILDCARD, "order-????-*"));
+        matcher.setRules(rules);
+
+        List<StringRule> matchResult = matcher.match("order-2024-abc");
+        Assert.assertEquals(3, matchResult.size());
+        containsAll(matchResult, rules);
+
+        matchResult = matcher.match("order-abc");
+        Assert.assertEquals(1, matchResult.size());
+        containsAll(matchResult, rules.get(1));
+
+        matchResult = matcher.match("user-42");
+        Assert.assertEquals(0, matchResult.size());
+    }
+
     private static <T> void containsAll(List<T> source, List<T> contained) {
         for (T t : contained) {
             Assert.assertTrue(source.contains(t));
