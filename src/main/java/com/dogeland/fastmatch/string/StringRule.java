@@ -35,7 +35,7 @@ public class StringRule implements Rule {
     }
 
     public enum Type {
-        EQUAL(0), START_WITH(1), END_WITH(2), CONTAIN(3), WILDCARD(4);
+        EQUAL(0), START_WITH(1), END_WITH(2), CONTAIN(3), WILDCARD(4), REGEX(5);
 
         private final int code;
 
@@ -54,6 +54,7 @@ public class StringRule implements Rule {
                 case 2: return END_WITH;
                 case 3: return CONTAIN;
                 case 4: return WILDCARD;
+                case 5: return REGEX;
             }
             throw new IllegalArgumentException();
         }

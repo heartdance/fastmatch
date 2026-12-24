@@ -14,7 +14,18 @@ public interface StringRuleMatcher<T extends StringRule> {
 
     List<T> match(String matched);
 
-    default void match(String matched, Consumer<List<T>> matchHandler) {
-        matchHandler.accept(match(matched));
+    default void match(String matched, Consumer<T> matchHandler) {
+        List<T> matches = match(matched);
+        for (T match : matches) {
+            matchHandler.accept(match);
+        }
+    }
+
+    default void compile() {
+
+    }
+
+    default void close() {
+
     }
 }

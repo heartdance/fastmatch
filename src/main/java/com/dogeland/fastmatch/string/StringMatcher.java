@@ -1,11 +1,11 @@
 package com.dogeland.fastmatch.string;
 
 import com.dogeland.fastmatch.Matcher;
-import com.dogeland.fastmatch.string.matcher.*;
+import com.dogeland.fastmatch.string.matcher.StringRuleMatcher;
+import com.dogeland.fastmatch.string.matcher.StringRuleMatcherBuilder;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -16,6 +16,23 @@ public class StringMatcher<T extends StringRule> implements Matcher<T, String> {
 
     private List<StringRuleMatcher<T>> matchers;
 
+    private final boolean ignoreCase;
+
+    private final StringRuleMatcherBuilder matcherBuilder;
+
+    public StringMatcher() {
+        this(false, null);
+    }
+
+    public StringMatcher(boolean ignoreCase, StringRuleMatcherBuilder matcherBuilder) {
+        this.ignoreCase = ignoreCase;
+        if (matcherBuilder == null) {
+            this.matcherBuilder = new StringRuleMatcherBuilder();
+        } else {
+            this.matcherBuilder = matcherBuilder;
+        }
+    }
+
     @Override
     public void setRules(List<T> rules) {
         List<StringRuleMatcher<T>> matchers = new ArrayList<>(Arrays.asList(null, null, null, null, null));
@@ -23,7 +40,7 @@ public class StringMatcher<T extends StringRule> implements Matcher<T, String> {
             StringRule.Type type = rule.getType();
             StringRuleMatcher<T> matcher = matchers.get(type.code());
             if (matcher == null) {
-                matchers.set(type.code(), createMatcherByType(type));
+                matchers.set(type.code(), matcherBuilder.build(type, ignoreCase));
                 matcher = matchers.get(type.code());
             }
             matcher.addRule(rule);
@@ -31,14 +48,24 @@ public class StringMatcher<T extends StringRule> implements Matcher<T, String> {
         for (int i = matchers.size() - 1; i >= 0; i--) {
             if (matchers.get(i) == null) {
                 matchers.remove(i);
+            } else {
+                matchers.get(i).compile();
             }
         }
+        List<StringRuleMatcher<T>> oldMatchers = this.matchers;
         this.matchers = matchers;
+        if (oldMatchers != null) {
+            for (StringRuleMatcher<T> oldMatcher : oldMatchers) {
+                if (oldMatcher != null) {
+                    oldMatcher.close();
+                }
+            }
+        }
     }
 
     @Override
     public List<T> match(String matched) {
-        List<T> result = new LinkedList<>();
+        List<T> result = new ArrayList<>();
         for (StringRuleMatcher<T> stringRuleMatcher : matchers) {
             result.addAll(stringRuleMatcher.match(matched));
         }
@@ -46,25 +73,16 @@ public class StringMatcher<T extends StringRule> implements Matcher<T, String> {
     }
 
     @Override
-    public void match(String matched, Consumer<List<T>> matchHandler) {
+    public void match(String matched, Consumer<T> matchHandler) {
         for (StringRuleMatcher<T> stringRuleMatcher : matchers) {
             stringRuleMatcher.match(matched, matchHandler);
         }
     }
 
-    private StringRuleMatcher<T> createMatcherByType(StringRule.Type type) {
-        switch (type) {
-            case EQUAL:
-                return new EqualRuleMatcher<>();
-            case CONTAIN:
-                return new ContainRuleMatcher<>();
-            case START_WITH:
-                return new StartWithRuleMatcher<>();
-            case END_WITH:
-                return new EndWithRuleMatcher<>();
-            case WILDCARD:
-                return new WildcardRuleMatcher<>();
+    public static char lowerCase(char c) {
+        if (c >= 'A' && c <= 'Z') {
+            return (char) (c - 'A' + 'a');
         }
-        throw new IllegalArgumentException();
+        return c;
     }
 }

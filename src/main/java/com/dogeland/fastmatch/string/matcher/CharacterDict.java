@@ -1,5 +1,6 @@
 package com.dogeland.fastmatch.string.matcher;
 
+import com.dogeland.fastmatch.string.StringMatcher;
 import com.dogeland.fastmatch.string.StringRule;
 
 import java.util.*;
@@ -9,11 +10,24 @@ import java.util.*;
  */
 public class CharacterDict<T extends StringRule> {
 
+    private final boolean ignoreCase;
+
     private final Map<Character, CharacterNode<T>> nodeMap = new HashMap<>();
 
     private Map<Character, CharacterNode<T>> tempNodeMap = nodeMap;
 
+    public CharacterDict() {
+        this(false);
+    }
+
+    public CharacterDict(boolean ignoreCase) {
+        this.ignoreCase = ignoreCase;
+    }
+
     public void next(char c) {
+        if (ignoreCase) {
+            c = StringMatcher.lowerCase(c);
+        }
         CharacterNode<T> containIndex = tempNodeMap.computeIfAbsent(c, k -> new CharacterNode<>());
         if (containIndex.childNodeMap == null) {
             containIndex.childNodeMap = new HashMap<>();
@@ -22,13 +36,16 @@ public class CharacterDict<T extends StringRule> {
     }
 
     public void last(char c, T rule) {
+        if (ignoreCase) {
+            c = StringMatcher.lowerCase(c);
+        }
         CharacterNode<T> containIndex = tempNodeMap.computeIfAbsent(c, k -> new CharacterNode<>());
         containIndex.addRule(rule);
         tempNodeMap = nodeMap;
     }
 
     public Searcher<T> createSearcher() {
-        return new Searcher<>(nodeMap);
+        return new Searcher<>(nodeMap, ignoreCase);
     }
 
     public static class CharacterNode<T extends StringRule> {
@@ -37,7 +54,7 @@ public class CharacterDict<T extends StringRule> {
 
         public void addRule(T rule) {
             if (this.rules == null) {
-                this.rules = new LinkedList<>();
+                this.rules = new ArrayList<>();
             }
             this.rules.add(rule);
         }
@@ -45,11 +62,13 @@ public class CharacterDict<T extends StringRule> {
 
     public static class Searcher<T extends StringRule> {
         private final Map<Character, CharacterNode<T>> dict;
+        private final boolean ignoreCase;
         private Map<Character, CharacterNode<T>> tempDict;
         private boolean hasNext = true;
 
-        public Searcher(Map<Character, CharacterNode<T>> dict) {
+        public Searcher(Map<Character, CharacterNode<T>> dict, boolean ignoreCase) {
             this.dict = dict;
+            this.ignoreCase = ignoreCase;
             reset();
         }
 
@@ -66,7 +85,7 @@ public class CharacterDict<T extends StringRule> {
             if (!hasNext()) {
                 throw new NoSuchElementException();
             }
-            CharacterNode<T> node = tempDict.get(c);
+            CharacterNode<T> node = tempDict.get(ignoreCase ? StringMatcher.lowerCase(c) : c);
             if (node == null) {
                 this.hasNext = false;
                 return null;

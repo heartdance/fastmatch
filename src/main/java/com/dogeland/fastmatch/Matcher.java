@@ -12,7 +12,10 @@ public interface Matcher<R extends Rule, T> {
 
     List<R> match(T matched);
 
-    default void match(T matched, Consumer<List<R>> matchHandler) {
-        matchHandler.accept(match(matched));
+    default void match(T matched, Consumer<R> matchHandler) {
+        List<R> matches = match(matched);
+        for (R match : matches) {
+            matchHandler.accept(match);
+        }
     }
 }

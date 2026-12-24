@@ -1,7 +1,6 @@
 package com.dogeland.fastmatch.range;
 
 import java.util.ArrayList;
-import java.util.LinkedList;
 import java.util.List;
 
 /**
@@ -159,14 +158,14 @@ public class RangeDict<T extends Comparable<T>, R extends RangeRule<T>> {
 
         public void addRule(R rule) {
             if (this.rules == null) {
-                this.rules = new LinkedList<>();
+                this.rules = new ArrayList<>();
             }
             this.rules.add(rule);
         }
 
         public void addRules(List<R> rules) {
             if (this.rules == null) {
-                this.rules = new LinkedList<>();
+                this.rules = new ArrayList<>();
             }
             this.rules.addAll(rules);
         }

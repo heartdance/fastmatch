@@ -12,10 +12,20 @@ public class WildcardRuleMatcher<T extends StringRule> implements StringRuleMatc
 
     protected WildcardCharacterDict<T> dict;
 
+    private final boolean ignoreCase;
+
+    public WildcardRuleMatcher() {
+        this(false);
+    }
+
+    public WildcardRuleMatcher(boolean ignoreCase) {
+        this.ignoreCase = ignoreCase;
+    }
+
     @Override
     public void addRule(T rule) {
         if (this.dict == null) {
-            this.dict = new WildcardCharacterDict<>();
+            this.dict = new WildcardCharacterDict<>(ignoreCase);
         }
         String compare = rule.getCompare();
         for (int i = 0; i < rule.getCompare().length() - 1; i++) {
@@ -29,13 +39,13 @@ public class WildcardRuleMatcher<T extends StringRule> implements StringRuleMatc
         if (dict == null || matched == null || matched.length() == 0) {
             return Collections.emptyList();
         }
-        List<T> result = new LinkedList<>();
-        dict.createSearch(result::addAll).search(matched);
+        List<T> result = new ArrayList<>();
+        dict.createSearch(result::add).search(matched);
         return result;
     }
 
     @Override
-    public void match(String matched, Consumer<List<T>> matchHandler) {
+    public void match(String matched, Consumer<T> matchHandler) {
         if (dict == null || matched == null || matched.length() == 0) {
             return;
         }

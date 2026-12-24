@@ -11,12 +11,23 @@ public class EqualRuleMatcher<T extends StringRule> implements StringRuleMatcher
 
     private Map<String, List<T>> equalRules;
 
+    private final boolean ignoreCase;
+
+    public EqualRuleMatcher() {
+        this(false);
+    }
+
+    public EqualRuleMatcher(boolean ignoreCase) {
+        this.ignoreCase = ignoreCase;
+    }
+
     @Override
     public void addRule(T rule) {
         if (equalRules == null) {
             equalRules = new HashMap<>();
         }
-        equalRules.computeIfAbsent(rule.getCompare(), k -> new LinkedList<>()).add(rule);
+        equalRules.computeIfAbsent(ignoreCase ? rule.getCompare().toLowerCase() : rule.getCompare(),
+                k -> new ArrayList<>()).add(rule);
     }
 
     @Override
